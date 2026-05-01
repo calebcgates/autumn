@@ -96,13 +96,20 @@ export const detectBaseVariant = async ({
 </existing_products>
 `;
 
-	const { object } = await generateObject({
-		model: anthropic("claude-haiku-4-5"),
-		schema: z.object({ base_variant_id: z.string().nullable() }),
-		prompt: `${prompt}\n\n${variables}`,
-	});
-
-	const baseVariantId = object.base_variant_id;
+	let baseVariantId: string | null;
+	try {
+		const { object } = await generateObject({
+			model: anthropic("claude-haiku-4-5"),
+			schema: z.object({ base_variant_id: z.string().nullable() }),
+			prompt: `${prompt}\n\n${variables}`,
+		});
+		baseVariantId = object.base_variant_id;
+	} catch (error) {
+		logger.error(
+			`Failed to detect base variant for ${curProduct.id}: ${error}`,
+		);
+		return null;
+	}
 
 	logger.info(
 		`llm response for base variant of ${curProduct.id}: ${baseVariantId}`,

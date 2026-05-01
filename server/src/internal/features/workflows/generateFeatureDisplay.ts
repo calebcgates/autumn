@@ -57,7 +57,16 @@ export const generateFeatureDisplay = async ({
 		errorOnNotFound: true,
 	});
 
-	const display = await llmGenerateFeatureDisplay({ feature });
+	let display: Awaited<ReturnType<typeof llmGenerateFeatureDisplay>>;
+	try {
+		display = await llmGenerateFeatureDisplay({ feature });
+	} catch (error) {
+		logger.error(
+			`Failed to generate display for feature ${feature.id}: ${error}`,
+		);
+		return;
+	}
+
 	logger.info(
 		`Generated display for feature ${feature.id}. singular: ${display.singular}, plural: ${display.plural}`,
 	);

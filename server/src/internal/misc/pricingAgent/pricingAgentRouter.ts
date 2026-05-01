@@ -170,25 +170,32 @@ When the user asks to make changes, modify this existing configuration rather th
 			})
 		: baseModel;
 
-	const result = streamText({
-		model,
-		system: systemPrompt,
-		messages: await convertToModelMessages(messages),
-		tools: {
-			build_pricing: {
-				description:
-					"Generate the pricing configuration based on the conversation. Call this whenever you have new information about the user's pricing needs, even if partial. This updates their live preview.",
-				inputSchema: OrganisationConfigurationSchema,
+	try {
+		const result = streamText({
+			model,
+			system: systemPrompt,
+			messages: await convertToModelMessages(messages),
+			tools: {
+				build_pricing: {
+					description:
+						"Generate the pricing configuration based on the conversation. Call this whenever you have new information about the user's pricing needs, even if partial. This updates their live preview.",
+					inputSchema: OrganisationConfigurationSchema,
+				},
 			},
-		},
-		onFinish: async () => {
-			if (posthog) {
-				await posthog.flush();
-			}
-		},
-	});
+			onFinish: async () => {
+				if (posthog) {
+					await posthog.flush();
+				}
+			},
+		});
 
-	return result.toUIMessageStreamResponse();
+		return result.toUIMessageStreamResponse();
+	} catch {
+		throw new InternalError({
+			message: "Failed to start AI stream",
+			code: "ai_stream_error",
+		});
+	}
 });
 
 // ============ PREVIEW ROUTES ============
